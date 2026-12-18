@@ -1,0 +1,75 @@
+{
+  "project": "Quantum Random Number Generator (QRNG) & Statistical Tester",
+  "level": "Intermediate - Handbook Project 11",
+  "backend_note": "Aer simulation is not a physical QPU and does not provide physical quantum entropy.",
+  "configuration": {
+    "num_qubits": 8,
+    "shots": 8192,
+    "raw_bits_per_quantum_run": 65536
+  },
+  "audits": {
+    "Classical PRNG": {
+      "total_bits": 65536,
+      "zeros": 33093,
+      "ones": 32443,
+      "zero_percent": 50.49591064453125,
+      "one_percent": 49.50408935546875,
+      "shannon_entropy": 0.9999290391978981,
+      "chi_square_pvalue": 0.011114996499057802,
+      "runs_test_pvalue": 0.5722637872125591,
+      "alpha": 0.05,
+      "audit": "FAIL",
+      "passed": false
+    },
+    "Ideal Aer simulator": {
+      "total_bits": 65536,
+      "zeros": 32927,
+      "ones": 32609,
+      "zero_percent": 50.24261474609375,
+      "one_percent": 49.75738525390625,
+      "shannon_entropy": 0.9999830159747722,
+      "chi_square_pvalue": 0.21416739054010905,
+      "runs_test_pvalue": 0.8373747684605772,
+      "alpha": 0.05,
+      "audit": "PASS",
+      "passed": true
+    },
+    "Noisy Aer simulator": {
+      "total_bits": 65536,
+      "zeros": 35805,
+      "ones": 29731,
+      "zero_percent": 54.63409423828125,
+      "one_percent": 45.36590576171875,
+      "shannon_entropy": 0.9937947723970296,
+      "chi_square_pvalue": 1.9184400986628883e-124,
+      "runs_test_pvalue": 0.2404112290033663,
+      "alpha": 0.05,
+      "audit": "FAIL",
+      "passed": false
+    },
+    "Noisy + Von Neumann": {
+      "total_bits": 16221,
+      "zeros": 8056,
+      "ones": 8165,
+      "zero_percent": 49.66401578201097,
+      "one_percent": 50.33598421798903,
+      "shannon_entropy": 0.9999674279150346,
+      "chi_square_pvalue": 0.3920916226944743,
+      "runs_test_pvalue": 0.4357006777929793,
+      "alpha": 0.05,
+      "audit": "PASS",
+      "passed": true
+    }
+  },
+  "post_processing": {
+    "noisy_input_bits": 65536,
+    "extracted_bits": 16221,
+    "retention_percent": 24.75128173828125
+  },
+  "utility_demo": {
+    "die_roll_1_to_6": 5,
+    "demo_hex_token_16_bytes": "9f873edc48d430024ed14fdfc45acc36"
+  }
+}
+
+Evidence saved to: /home/hatch/workspace/projects/qrng-submission/results
