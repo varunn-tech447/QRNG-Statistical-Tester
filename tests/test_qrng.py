@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import pytest
 
-from post_processor import von_neumann_extract, bounded_integer_from_bits
-from statistical_tests import shannon_entropy, audit_bitstream
+from extractor import von_neumann_extract, bounded_integer_from_bits
+from stats_tests import shannon_entropy, audit_bitstream
 
 
 def test_von_neumann_mapping():

@@ -8,9 +8,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from quantum_engine import build_qrng_circuit, run_ideal_qrng, run_noisy_qrng
-from statistical_tests import audit_bitstream
-from post_processor import von_neumann_extract, bounded_integer_from_bits, demo_hex_token
+from circuit import build_qrng_circuit, run_ideal_qrng, run_noisy_qrng
+from stats_tests import audit_bitstream
+from extractor import von_neumann_extract, bounded_integer_from_bits, demo_hex_token
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -111,7 +111,7 @@ def main() -> None:
         "false alarm, not proof of bias. The noisy stream's failure is systematic (asymmetric readout "
         "error) and is confirmed by the large zero excess and extremely small p-value.",
     ]
-    (RESULTS / "results_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RESULTS / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     # Utility demonstrations use already generated bits, not a secure key service.
     try:

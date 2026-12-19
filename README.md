@@ -1,57 +1,52 @@
 # Quantum Random Number Generator (QRNG) & Statistical Tester
 
-**Handbook Project 11 (Intermediate) — 1M1B Quantum Computing Virtual Internship (IBM SkillsBuild & AICTE)**
+Handbook Project 11 — 1M1B Quantum Computing Virtual Internship (IBM SkillsBuild & AICTE)
 
-**Author:** Varun Tej Kallaganti — B.Tech Computer Science & Engineering (2027), ICFAI Tech Hyderabad
-**Domain:** Quantum Information & Cryptography
+**Varun Tej Kallaganti** · B.Tech CSE (2027), ICFAI Tech Hyderabad
 
-## Overview
+## What this project does
 
-This project generates random bitstreams with a quantum circuit — a Hadamard gate on every qubit followed by measurement — and then *audits* those bitstreams statistically instead of assuming they are random. Four streams are compared:
+I built a small quantum random number generator using Qiskit. The circuit applies a Hadamard gate to 8 qubits and measures them, so every shot gives 8 random bits. I run 8192 shots, which gives 65,536 bits in total.
 
-1. **Classical PRNG** — seeded Python `random` baseline (deterministic; included for comparison).
-2. **Ideal Aer simulator** — 8 qubits × 8192 shots on Qiskit Aer, giving 65,536 bits.
-3. **Noisy Aer simulator** — the same circuit with an asymmetric readout-error model (prepared 0 reported as 1 with probability 1%; prepared 1 reported as 0 with probability 10%), modelling a biased measurement device.
-4. **Noisy + Von Neumann** — the noisy stream after Von Neumann debiasing extraction.
+Instead of just trusting that the bits are random, I test them. I compared four bitstreams:
 
-Every stream is scored with binary Shannon entropy, a Pearson chi-square uniformity test and a Wald–Wolfowitz runs test (α = 0.05). The pipeline also demonstrates rejection sampling for unbiased bounded integers and hexadecimal formatting.
+1. **Classical PRNG** — Python's `random` module with a fixed seed, as a baseline.
+2. **Ideal simulator** — the circuit on Qiskit Aer with no noise.
+3. **Noisy simulator** — the same circuit with a readout error model (0 read as 1 with 1% chance, 1 read as 0 with 10% chance), so the measurement device is biased.
+4. **Noisy + Von Neumann** — the noisy bits after Von Neumann debiasing.
 
-## Results (canonical submission run)
+Each stream is checked with Shannon entropy, a chi-square test and a runs test (alpha = 0.05).
 
-Configuration: 8 qubits × 8192 shots = 65,536 bits per quantum run; Aer `seed_simulator=2026`; PRNG seed 2026. Full evidence in [`results/`](results/) and [`CANONICAL_NUMBERS.md`](CANONICAL_NUMBERS.md).
+## Results
 
-| Bitstream | Bits | Zeros % | Ones % | Entropy | Chi-square p | Runs p | Audit (α=0.05) |
-|---|---:|---:|---:|---:|---:|---:|---|
-| Classical PRNG | 65536 | 50.50 | 49.50 | 0.99993 | 0.01111 | 0.5723 | FAIL |
-| Ideal Aer simulator | 65536 | 50.24 | 49.76 | 0.99998 | 0.2142 | 0.8374 | PASS |
-| Noisy Aer simulator | 65536 | 54.63 | 45.37 | 0.99379 | 1.9e-124 | 0.2404 | FAIL |
-| Noisy + Von Neumann | 16221 | 49.66 | 50.34 | 0.99997 | 0.3921 | 0.4357 | PASS |
-
-Von Neumann extraction retained 16,221 of 65,536 noisy bits (24.75%) and restored balance.
+| Bitstream | Bits | Zeros % | Entropy | Chi-square p | Runs p | Result |
+|---|---:|---:|---:|---:|---:|---|
+| Classical PRNG | 65536 | 50.50 | 0.99993 | 0.01111 | 0.5723 | FAIL |
+| Ideal Aer | 65536 | 50.24 | 0.99998 | 0.2142 | 0.8374 | PASS |
+| Noisy Aer | 65536 | 54.63 | 0.99379 | 1.9e-124 | 0.2404 | FAIL |
+| Noisy + Von Neumann | 16221 | 49.66 | 0.99997 | 0.3921 | 0.4357 | PASS |
 
 ![QRNG circuit](results/circuit_diagram.png)
 
-![Bit balance comparison](results/bit_balance.png)
+![Bit balance](results/bit_balance.png)
 
-### How to read these results
+### What I learnt from the results
 
-- The **ideal** stream passes both tests, as expected for fair Hadamard measurement (Born rule: H|0⟩ measures 0 or 1 with probability ½ each).
-- The **noisy** stream fails chi-square overwhelmingly (p ≈ 1.9e-124): asymmetric readout error systematically flips 1s to 0s, producing 54.63% zeros. Its runs test still passes (p = 0.240) — frequency bias and sequential correlation are different failure modes, which is why both tests are needed.
-- The **classical PRNG** "fails" chi-square at p = 0.011 despite a near-perfect 50.50/49.50 split: with 65,536 bits the test detects even a half-percent deviation, and at α = 0.05 a truly uniform stream fails about 5% of the time by chance. One FAIL is a prompt to investigate, not proof of bias.
-- **Von Neumann extraction** (01→0, 10→1, discard 00/11) removes the static bias and the extracted stream passes both tests — at the cost of discarding ~75% of the input.
+- The ideal stream passes both tests. With a Hadamard gate, each qubit measures 0 or 1 with equal probability, so this is expected.
+- The noisy stream fails badly (54.63% zeros). Because 1s flip to 0s more often than the other way, zeros pile up. The runs test still passes, which showed me that bias in frequency and correlation in sequence are two different problems.
+- The classical PRNG "fails" the chi-square test at p = 0.011 even though the split looks fine (50.50/49.50). With 65,536 bits the test is very sensitive, and at alpha = 0.05 even a good stream fails about 5% of the time by chance. So one FAIL means "investigate", not "definitely biased".
+- Von Neumann extraction fixed the noisy stream (49.66% zeros, PASS), but it kept only 16,221 of 65,536 bits. Debiasing works, but it costs most of the output.
 
-## Methods
+## How it works
 
-- **Circuit:** `QuantumCircuit(8, 8)`, Hadamard on all qubits, barrier, measure all qubits into classical bits. Shots are collected with `memory=True` so shot order is preserved in the bitstream.
-- **Shannon entropy** (bits per symbol, max 1.0) measures symbol balance only.
-- **Chi-square uniformity test** compares zero/one counts against the 50/50 expectation.
-- **Runs test** (Wald–Wolfowitz, normal approximation with continuity correction) checks sequential independence.
-- **Von Neumann extractor** removes static bias under an independent, stationary source model.
-- **Rejection sampling** maps bits to a bounded integer (e.g. a die roll 1–6) without modulo bias.
+- **Circuit** (`src/circuit.py`): 8 qubits, Hadamard on each, measure all. I used `memory=True` so the order of shots is preserved, which the runs test needs.
+- **Tests** (`src/stats_tests.py`): Shannon entropy checks balance, chi-square checks the 0/1 counts against 50/50, and the runs test checks whether the sequence looks independent.
+- **Extractor** (`src/extractor.py`): Von Neumann extraction (01 -> 0, 10 -> 1, discard 00 and 11). It also has rejection sampling to make an unbiased number in a range, like a dice roll from 1 to 6.
+- **Pipeline** (`src/main.py`): runs everything and saves the outputs to `results/`.
 
 ## How to run
 
-Requires Python 3.10+.
+You need Python 3.10 or above.
 
 ```bash
 python -m venv .venv
@@ -60,50 +55,45 @@ pip install -r requirements.txt
 python src/main.py
 ```
 
-This regenerates `results/results.json`, `results/results_table.md`, `results/bit_balance.png`, `results/circuit_diagram.png` and the circuit text files. Because the run is seeded, the numbers reproduce exactly.
+This regenerates everything in `results/`. The run uses seed 2026, so you will get the same numbers as above.
 
-Run the tests:
+To run the tests:
 
 ```bash
 pip install pytest
 python -m pytest tests/ -q
 ```
 
-An executed notebook version is in [`notebook/QRNG_Project_11_Submission.ipynb`](notebook/QRNG_Project_11_Submission.ipynb) (also runs in Google Colab).
+There is also a notebook version in `notebook/qrng_project.ipynb` with the outputs saved.
 
 ## Project structure
 
 ```
 src/
-  quantum_engine.py     Circuit construction; ideal & noisy Aer execution (seeded)
-  statistical_tests.py  Shannon entropy, chi-square, runs test, audit verdict
-  post_processor.py     Von Neumann extraction; rejection sampling; hex demo
-  main.py               End-to-end pipeline; writes all evidence to results/
+  circuit.py      Circuit and simulator runs (ideal and noisy)
+  stats_tests.py  Entropy, chi-square, runs test
+  extractor.py    Von Neumann extraction, rejection sampling
+  main.py         Runs the full pipeline and saves results
 tests/
-  test_qrng.py          5 pytest unit tests
-notebook/
-  QRNG_Project_11_Submission.ipynb   Executed notebook (outputs embedded)
-results/                Canonical run evidence (JSON, table, chart, circuit)
-presentation/           12-section presentation (PPTX + PDF) and video script
-docs/                   Project report (Markdown + PDF)
-CANONICAL_NUMBERS.md    Single source of truth for all quoted numbers
-SUBMISSION_CHECKLIST.md Internship submission checklist
+  test_qrng.py    Unit tests
+notebook/         Notebook version with outputs
+results/          Output files from the run (JSON, charts, circuit)
+presentation/     Project presentation
+docs/             Project report
 ```
 
 ## Limitations
 
-- Qiskit Aer is a **classical simulator**: this project demonstrates the quantum-circuit workflow and statistical auditing, but the bits are not physical quantum entropy and no QPU result is claimed.
-- Statistical tests cannot prove true randomness or cryptographic security; a PASS means no defect was detected by these tests on this sample.
-- Von Neumann extraction assumes approximately independent, stationary biased bits and reduces the output rate (~24.75% retained here).
-- The runs test uses a normal approximation, appropriate for large samples with both symbols present.
+- Qiskit Aer is a simulator running on a classical computer. The bits are not physical quantum randomness, and I am not claiming any real quantum hardware result.
+- Passing these tests does not prove the bits are truly random or secure for cryptography. It only means these tests found no problem in this sample.
+- Von Neumann extraction assumes the biased bits are independent. It also throws away about 75% of the bits.
 
-## Future scope
+## Future work
 
-- Run the identical circuit on a real IBM QPU and compare measured device noise against the readout model.
-- Add calibration-aware readout mitigation and compare it with Von Neumann extraction.
-- Larger samples and a wider randomness test suite (e.g. NIST SP 800-22 style tests).
-- Cross-device comparison table (simulator vs multiple QPUs).
+- Run the same circuit on a real IBM quantum computer and compare the noise.
+- Try readout error mitigation instead of Von Neumann extraction and compare.
+- Use more randomness tests, like the NIST SP 800-22 suite.
 
 ## Acknowledgements
 
-Built for the 1M1B Quantum Computing Virtual Internship with IBM SkillsBuild & AICTE, following Handbook Project 11 and the official submission guidelines. Qiskit documentation and tutorials were used for the Aer noise-model APIs.
+Built for the 1M1B Quantum Computing Virtual Internship with IBM SkillsBuild and AICTE, following Handbook Project 11. I used the Qiskit documentation for the Aer noise model.
